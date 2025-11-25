@@ -3305,6 +3305,13 @@
                     "data_type": "string",
                     "required": true,
                     "order": 1
+                },
+                "get_attachments": {
+                    "description": "Whether to get message attachments",
+                    "data_type": "boolean",
+                    "required": false,
+                    "default": false,
+                    "order": 2
                 }
             },
             "output": [

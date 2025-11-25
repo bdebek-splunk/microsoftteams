@@ -676,6 +676,36 @@ class MicrosoftTeamConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, MSTEAMS_DECRYPTION_ERROR)
 
         return action_result.set_status(phantom.APP_SUCCESS, status_message=MSTEAMS_TOKEN_GENERATED_MSG)
+    
+    def _save_attachment(self, action_result, attachment_name, attachment_content):
+        """This function is used to save attachment to vault.
+
+        :param action_result: object of ActionResult class
+        :param attachment_name: Name of the attachment
+        :param attachment_content: Content of the attachment
+        :return: status phantom.APP_ERROR/phantom.APP_SUCCESS along with vault_id
+        """
+
+        try:
+            with open(attachment_name, "wb") as out_file:
+                out_file.write(attachment_content)
+        except Exception as e:
+            error_text = _get_error_message_from_exception(e, self)
+            return action_result.set_status(phantom.APP_ERROR, f"Unable to create the attachment file. {error_text}"), None
+
+        self.save_progress(f"Saving attachment to vault: {attachment_name}")
+
+        try:
+            vault_id = phantom.vault_add(
+                container_id=self.get_container_id(),
+                file_location=attachment_name,
+                file_name=attachment_name,
+            )
+        except Exception as e:
+            error_text = _get_error_message_from_exception(e, self)
+            return action_result.set_status(phantom.APP_ERROR, f"Unable to save the attachment to vault. {error_text}"), None
+
+        return phantom.APP_SUCCESS, vault_id
 
     def _handle_test_connectivity(self, param):
         """Testing of given credentials and obtaining authorization/admin consent for all other actions.
@@ -1223,6 +1253,7 @@ class MicrosoftTeamConnector(BaseConnector):
 
         chat_id = param[MSTEAMS_JSON_CHAT_ID]
         message_id = param[MSTEAMS_JSON_MSG_ID]
+        get_attachments = param.get(MSTEAMS_JSON_GET_ATTACHMENTS, False)
 
         endpoint = MSTEAMS_MSGRAPH_GET_CHAT_MSG_ENDPOINT.format(chat_id=chat_id, message_id=message_id)
 
@@ -1233,6 +1264,36 @@ class MicrosoftTeamConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, action_result.get_message())
 
         action_result.add_data(response)
+
+        if get_attachments:
+            endpoint = MSTEAMS_MSGRAPG_LIST_CHAT_MSG_HOSTED_CONTENT_ENDPOINT.format(chat_id=chat_id, message_id=message_id)
+            ret_val, message_data = self._update_request(endpoint=endpoint, action_result=action_result, method="get")
+
+            if phantom.is_fail(ret_val):
+                return action_result.set_status(phantom.APP_ERROR, action_result.get_message())
+
+            # save each attachment to vault
+            for attachment in message_data.get("value", []):
+                attachment_id = attachment.get("id")
+                attachment_name = attachment.get("name")
+
+                # get attachment content
+                ret_val, attachment_content = self._update_request(
+                    endpoint=MSTEAMS_MSGRAPG_GET_CHAT_MSG_HOSTED_CONTENT_ENDPOINT.format(chat_id=chat_id, message_id=message_id, hosted_content_id=attachment_id), action_result=action_result, method="get"
+                )
+
+                if phantom.is_fail(ret_val):
+                    return action_result.set_status(phantom.APP_ERROR, action_result.get_message())
+
+                # save attachment to vault
+                ret_val, vault_id = self._save_attachment(
+                    action_result=action_result, attachment_name=attachment_name, attachment_content=attachment_content
+                )
+
+                if phantom.is_fail(ret_val):
+                    return action_result.set_status(phantom.APP_ERROR, action_result.get_message())
+
+                attachment["vault_id"] = vault_id
 
         return action_result.set_status(phantom.APP_SUCCESS, status_message="Message successfully retrieved")
 

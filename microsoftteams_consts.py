@@ -37,6 +37,8 @@ MSTEAMS_MSGRAPH_GET_CHANNEL_MSG_ENDPOINT = "/teams/{group_id}/channels/{channel_
 MSTEAMS_MSGRAPH_GET_CHAT_MSG_ENDPOINT = "/chats/{chat_id}/messages/{message_id}"
 MSTEAMS_MSGRAPH_CALENDER_EVENT_ENDPOINT = "/me/calendar/events"
 MSTEAMS_MSGRAPH_ONLINE_MEETING_ENDPOINT = "/me/onlineMeetings"
+MSTEAMS_MSGRAPG_LIST_CHAT_MSG_HOSTED_CONTENT_ENDPOINT = "/chats/{chat_id}/messages/{message_id}/hostedContents"
+MSTEAMS_MSGRAPG_GET_CHAT_MSG_HOSTED_CONTENT_ENDPOINT = "/chats/{chat_id}/messages/{message_id}/hostedContents/{hosted_content_id}"
 MSTEAMS_TC_FILE = "oauth_task.out"
 MSTEAMS_TC_STATUS_SLEEP = 3
 MSTEAMS_AUTHORIZE_WAIT_TIME = 15
@@ -98,6 +100,7 @@ MSTEAMS_CONFIG_TIMEZONE = "timezone"
 MSTEAMS_CONFIG_SCOPE = "scope"
 MSTEAMS_NEXT_LINK_STRING = "@odata.nextLink"
 MSTEAMS_DEFAULT_TIMEOUT = 30
+MSTEAMS_JSON_GET_ATTACHMENTS = "get_attachments"
 
 MSTEAMS_VALID_CHAT_TYPES = ["oneOnOne", "group", "meeting", "unknownFutureValue"]
 
